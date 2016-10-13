@@ -1,0 +1,29 @@
+Packets are represented using a common data structure, `struct netpkt` aka `netpkt_t`. This is a small struct, containing all information required for representing the packet, metadata (such as IP-address or Mac-address) being excluded. The data that is contained within a packet, is represented by another structure, `struct netpkt_seg` aka `netpkt_seg_t`. The `netpkt_t` refers to its `netpkt_seg_t`-segments with the `->segs` field.
+
+The `netpkt_seg_t` elements are organized as a singly linked list, so that a network packet can span multiple `netpkt_seg_t` elements arranged into a chain. The `netpkt_t` elements are organized as a singly linked list too, so that a batch of packets can be easily transmitted by holding only one pointer. Also, very efficient packet queues can be implemented this way.
+
+### length, offset and _levels_
+
+The `netpkt_seg_t` chain of a packet can have an arbitrary length, independent from the packet's length. The `netpkt_t` therefor defines fields to define offset and length of the packet-data within the segment chain.
+
+A packet's length is represented through the field `->offset_length` which's value is `offset+length`. Thus it is possible to prepend or chop-off packet headers without recalculating the `->offset_length` field.
+
+In order to retain pointers to multiple specific network layer headers, `netpkt_t` has multiple "_levels_" of offsets. The offsets for each level are stored in the field `->offsets[]` whereas the current level is stored in `->level`. The functions `netpkt_levelup()` and `netpkt_leveldown()` increase/decrease the level and copy the old offset to the new level.
+
+Usually a `netXYZ_input()`-function will call `netpkt_levelup()` on a packet before chopping off the header and a `netXYZ_output()`-function will call `netpkt_leveldown()` before appending a header.
+
+Whenever it is desired to switch between the _levels_ without overwriting their offset, the network stack will call `netpkt_switchlevel()` which increases or decreases the level.
+
+```
+<-------------------- Segments ----------------------->
++-----------------------------------------------------+
+| Headroom... |Eth hdr|IP hdr|TCP hdr|   Payload ...  |
++-----------------------------------------------------+
+^ 0           ^       ^      ^       ^ offsets[RAW]   ^ offset_length
+              |       |      \ offsets[TCP]
+              |       \ offsets[IP]
+              \ offsets[Ethernet]
+
+levels := [Ethernet, IP, TCP, RAW]
+Figure 1. The concept of levels.
+```
