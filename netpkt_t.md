@@ -27,3 +27,19 @@ Whenever it is desired to switch between the _levels_ without overwriting their 
 levels := [Ethernet, IP, TCP, RAW]
 Figure 1. The concept of levels.
 ```
+
+Note: _Levels_ are **not** firmly assigned to network layers.
+
+### The netpkt_seg_t chain
+
+As mentioned before, the packet data is represented as a chain of one or more `netpkt_seg_t` segments. As the network stack requires packet headers to be in an contigous area of memory. To archieve this, the function `netpkt_pullup()`is being called. In order to pull headers into one segment without requiring the allocation of new `netpkt_seg_t` objects, the segments have a *headroom* and a *tailroom*. Thus headers spanning two `netpkt_seg_t` buffers can be pulled up into the tailroom of the first one.
+
+```
+<--------------- Segment Buffer --------------->
++----------------------------------------------+
+| Headroom...  | Segment Data... | Tailroom... |
++----------------------------------------------+
+^ data         ^ data_ptr        ^ data_end    ^ datalimit
+
+Figure 2. The concept of a netpkt_seg_t.
+```
