@@ -43,3 +43,12 @@ As mentioned before, the packet data is represented as a chain of one or more `n
 
 Figure 2. The concept of a netpkt_seg_t.
 ```
+
+### Random facts and more informations.
+
+* Almost always `netpkt_t` instances appear as "*pkt*" in the network stack.
+* The `netpkt_t` struct has a field `->flags`
+	* `NETPKT_FLAG_BROAD_L2` : On layer 2 the source address was a broadcast or multicast address.
+	* `NETPKT_FLAG_BROAD_L3` : On (IPv4/IPv6) the source address was a broadcast or multicast address.
+	* `NETPKT_FLAG_NO_UNICAST_L3` : The layer 3 must drop this packet, when the target address is an unicast address.
+	* If present, the `NETPKT_FLAG_NO_UNICAST_L3` is set by the (wireless) network card driver to protect against the "hole-196" attack.
