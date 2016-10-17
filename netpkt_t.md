@@ -44,6 +44,14 @@ As mentioned before, the packet data is represented as a chain of one or more `n
 Figure 2. The concept of a netpkt_seg_t.
 ```
 
+### Layer specific metadata.
+
+Behind the fields describing the packet itself, the `netpkt_t` structure contains layer specific fields for the memoization of very special values. These fields are organized in a `union`, so that all of share them share the same memory. This means, that only one layer may store its specific data in a packet at a time.
+
+There are currently two valid use cases for this:
+* IPv6: storing the absolute offset to the last 'next_header' field.
+* TCP: storing the sequence number of a segment
+
 ### Random facts and more informations.
 
 * Almost always `netpkt_t` instances appear as "*pkt*" in the network stack.
